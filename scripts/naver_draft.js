@@ -313,7 +313,8 @@ async function insertBlock(page, frame, block, index) {
       if (block.caption && block.caption.trim()) {
         // 캡션 칸은 사진을 선택해야 보인다 (selectors.js lastImageCaption 주석 참고) — 사진을 먼저 클릭한다.
         const img = frame.locator(`.se-component${SEL.componentTypes.image}`).last();
-        await (await first(img, SEL.lastImageResource)).click();
+        // 업로드가 늦으면 한동안 "전송중..."(.se-is-progress)이라 사진 요소가 없다 (2026-12-08 실측) — 업로드 완료까지 넉넉히 기다린다.
+        await (await first(img, SEL.lastImageResource, { timeout: 60000 })).click();
         await (await first(img, SEL.lastImageCaption, { timeout: 5000 })).click();
         await page.keyboard.insertText(block.caption.trim());
       }
