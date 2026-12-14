@@ -516,7 +516,7 @@ async function main() {
           console.log('  · 이미 예약된 글입니다 — 예약 단계를 건너뜁니다.');
         } else if (scheduleMode !== 'probe' && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(draft.publish_at || ''))) {
           throw new Error('draft.json에 publish_at("YYYY-MM-DD HH:MM")이 없어 예약하지 않았습니다.');
-        } else if (scheduleMode === 'probe' && fs.existsSync(path.join(DEBUG_DIR, `publish-probe-${localDate(new Date())}.done`))) {
+        } else if (scheduleMode === 'probe' && !scheduleArg && fs.existsSync(path.join(DEBUG_DIR, `publish-probe-${localDate(new Date())}.done`))) {
           console.log('  · 오늘은 이미 발행 설정 창 구조를 저장했습니다 — probe를 건너뜁니다.');
         } else {
           current = 'schedule';

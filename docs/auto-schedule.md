@@ -28,6 +28,17 @@
 3. `data/config.json`의 `autoSchedule`을 `dry-run`으로 바꾸고 `/daily 날짜`. 보고의 `창에서 읽은 값: 모드=scheduled · 예약=… (기대 …)`가 맞고 경고(⚠)가 없을 때까지 2번을 반복.
 4. `live`로 바꾸고 첫날은 8편 모두 예약된 뒤 **블로그 관리 → 예약 글 목록**에서 카테고리·태그·시각을 직접 확인.
 
+## 이미 임시저장한 글을 오늘 바로 예약하기 (예: 12/15분)
+임시저장을 마친 글은 예약 단계만 따로 돌릴 수 없어서, 글을 에디터에 다시 입력·저장·대조한 뒤 예약 단계로 간다 (`naver_draft.js --resave`). 한 번에 한 편씩 순서대로 처리하는 래퍼가 `scripts/schedule_existing.js`다.
+```
+node scripts/schedule_existing.js 2026-12-15 --mode=probe --limit=1      # 1편: 발행 설정 창 구조 저장
+node scripts/schedule_existing.js 2026-12-15 --mode=dry-run --limit=1    # 1편: 채우되 확정 안 함
+node scripts/schedule_existing.js 2026-12-15 --mode=live --limit=1       # 1편: 예약 확정 → 블로그 '예약 글' 목록에서 확인
+node scripts/schedule_existing.js 2026-12-15 --mode=live                 # 나머지 전부
+```
+- 처리하면 임시저장함에 같은 제목의 **원래 임시저장본이 한 부씩 남는다**. 끝나면 임시저장함에서 지운다.
+- `autoSchedule`은 새로 쓰는 글에만 적용된다. 위 명령은 설정과 상관없이 `--mode`를 따른다.
+
 ## 되돌리기
 `data/config.json`의 `autoSchedule`을 `off`로 바꾸면 이전 방식(임시저장 + 운영자 예약)으로 돌아간다. 예약이 잘못 들어간 글은 블로그 관리의 예약 글 목록에서 수정·삭제한다 (Claude는 못 한다).
 
