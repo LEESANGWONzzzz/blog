@@ -86,6 +86,7 @@ argument-hint: [선택: 꼭 넣을 주제나 GPT 작업 F 결과]
 - 편마다 draft.json에 `owner_note_prompt`(운영자가 직접 넣을 경험·생각 한 줄의 질문과 위치)를 적는다 (writing-rules 5-12 "운영자 한 줄").
 
 ## 3. 마무리
+- **예약 발행 단계 (2026-12-14, `data/config.json`의 `autoSchedule`, 설명은 `docs/auto-schedule.md`)**: `off`/`probe`/`dry-run`이면 예약은 아직 운영자가 직접 한다 (probe·dry-run 결과는 보고에 적고, 새로 생긴 `debug/*-publish-panel*` 파일 이름을 알린다). `live`이면 post-writer 보고의 `예약: 확정`을 근거로 `docs/experiment-2026-10.md`에 행을 추가한다 (예약 확정된 글만; '예약 끝났어'를 기다리지 않음). 예약 실패·미확정인 편은 "직접 예약 필요" 목록으로 보여 준다.
 - `node scripts/plan_schedule.js`로 계획표(`drafts/publish_plan.md`, 날짜별)를 만든다.
 - 보고 (짧게, 표 하나 + 줄 몇 개):
   - 날짜·시각 · 제목 · 분야 · 카테고리 · 태그 · 제작 시간(분)
@@ -95,5 +96,5 @@ argument-hint: [선택: 꼭 넣을 주제나 GPT 작업 F 결과]
   - 태그 문단이 본문 끝에 들어갔는지, 쓴 카드 종류, RSS 확인 경고 여부
   - 단계별 걸린 시간 한 줄 (주제 선정 · 수치 확인 · 작성·카드 · 저장)
   - `drafts/`의 발행된 글이 10편을 넘었고 최근 7일 안에 `/analyze`를 안 했으면 "이번 주 `/analyze` 권장" 한 줄
-- 마지막 안내: "임시저장함에서 글마다 확인 → 발행 설정에서 카테고리·태그 확인 → 발행 시간 '예약'에 위 날짜·시각 입력 → 직접 예약. 예약을 마치면 '예약 끝났어'라고 알려주세요."
+- 마지막 안내 (autoSchedule이 live가 아닐 때): "임시저장함에서 글마다 확인 → 발행 설정에서 카테고리·태그 확인 → 발행 시간 '예약'에 위 날짜·시각 입력 → 직접 예약. 예약을 마치면 '예약 끝났어'라고 알려주세요."
 - 운영자가 "예약 끝났어"라고 하면 저장한 글을 `node scripts/plan_schedule.js --published <draft.json>`으로 모두 표시하고, `docs/experiment-2026-10.md` 표에 글 행(발행일·시각·분야·제목·제작 시간)을 추가한다 (조회수 칸은 운영자가 채운다).

@@ -39,6 +39,10 @@ function loadConfig() {
     homeSlots: Array.isArray(fileConfig.homeSlots) ? fileConfig.homeSlots : null,
     // 카테고리 → 발행 설정의 네이버 "주제" 추천 (주제별 홈판·검색 분류에 쓰임)
     naverTopics: fileConfig.naverTopics || {},
+    // 예약 발행 자동화 (2026-12-14 운영자 결정). 'off' | 'probe'(발행 설정 창을 열어 구조만 저장) |
+    // 'dry-run'(창을 모두 채우되 확정은 누르지 않음) | 'live'(예약 시각이 맞는지 확인한 뒤 '예약 발행'까지).
+    // 첫 실행은 probe → dry-run → live 순서로 올린다 (docs/auto-schedule.md).
+    autoSchedule: ['off', 'probe', 'dry-run', 'live'].includes(fileConfig.autoSchedule) ? fileConfig.autoSchedule : 'off',
     // 본문 맨 끝에 "#태그" 문단을 자동으로 붙인다 (false로 끄기)
     tagsInBody: fileConfig.tagsInBody !== false,
     // 예약 발행 계획 기본값 (plan_schedule.js)

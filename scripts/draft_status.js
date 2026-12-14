@@ -34,6 +34,9 @@ function report(draftFile) {
     const detail = st && st.detail ? ` — ${[].concat(st.detail).join(' / ').slice(0, 120)}` : '';
     console.log(`  ${mark} ${s}${detail}`);
   }
+  const sch = status.steps.schedule;
+  if (status.scheduled) console.log(`  ✓ 예약 발행 확정: ${status.scheduled.publishAt}`);
+  else if (sch) console.log(`  ${sch.ok ? '·' : '✖'} 예약 단계(${sch.ok ? '확정 안 함' : '실패'})${sch.detail ? ` — ${[].concat(sch.detail).join(' / ').slice(0, 140)}` : ''}`);
   console.log(`  → ${nextAction(status)}`);
 }
 

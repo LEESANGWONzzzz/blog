@@ -16,6 +16,7 @@ const readline = require('readline');
 const { chromium } = require('playwright');
 const { ROOT, PROFILE_DIR, DEBUG_DIR, loadConfig, resolveFromRoot } = require('./lib/config');
 const { installGuard, assertGuard, safeClick } = require('./lib/publish_guard');
+const { schedulePublish } = require('./lib/schedule_publish');
 const { lintDraft, printReport } = require('./lint_draft');
 const SEL = require('./lib/selectors');
 const { sessionStatus } = require('./lib/session');
@@ -503,6 +504,45 @@ async function main() {
     } else {
       mark(draftFile, status, 'verify', true);
       console.log('\n✓ 임시저장 완료 · 텍스트 전문 대조 일치');
+    }
+
+    // 7. 예약 발행 (2026-12-14 운영자 결정: data/config.json autoSchedule 또는 --schedule=probe|dry-run|live)
+    //    임시저장·대조가 모두 끝난 글만. 실패해도 임시저장은 유효하므로 종료 코드는 바꾸지 않는다.
+    const scheduleArg = args.find((a) => a.startsWith('--schedule='));
+    const scheduleMode = scheduleArg ? scheduleArg.split('=')[1] : (config.autoSchedule || 'off');
+    if (!missing.length && ['probe', 'dry-run', 'live'].includes(scheduleMode)) {
+      try {
+        if (status.scheduled && scheduleMode === 'live') {
+          console.log('  · 이미 예약된 글입니다 — 예약 단계를 건너뜁니다.');
+        } else if (scheduleMode !== 'probe' && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(draft.publish_at || ''))) {
+          throw new Error('draft.json에 publish_at("YYYY-MM-DD HH:MM")이 없어 예약하지 않았습니다.');
+        } else if (scheduleMode === 'probe' && fs.existsSync(path.join(DEBUG_DIR, `publish-probe-${localDate(new Date())}.done`))) {
+          console.log('  · 오늘은 이미 발행 설정 창 구조를 저장했습니다 — probe를 건너뜁니다.');
+        } else {
+          current = 'schedule';
+          console.log(`\n예약 발행 단계 (${scheduleMode})`);
+          const rep = await schedulePublish({ context, page, frame, draft, mode: scheduleMode });
+          if (scheduleMode === 'probe') {
+            fs.mkdirSync(DEBUG_DIR, { recursive: true });
+            fs.writeFileSync(path.join(DEBUG_DIR, `publish-probe-${localDate(new Date())}.done`), `${new Date().toISOString()}\n`);
+          }
+          const okLive = scheduleMode === 'live' && rep.confirmed;
+          if (okLive) {
+            status.scheduled = { at: new Date().toISOString(), publishAt: draft.publish_at, afterUrl: rep.afterUrl };
+            status.published = true;
+            status.publishedMarkedAt = status.scheduled.at;
+            status.publishedNote = '예약 자동 (naver_draft.js live)';
+            console.log(`✓ 예약 발행 확정: ${draft.publish_at} — 블로그 관리의 예약 글 목록에서 한 번 확인하세요.`);
+          }
+          mark(draftFile, status, 'schedule', scheduleMode === 'live' ? okLive : true, [`mode=${scheduleMode}`, ...(rep.warnings || [])].join(' / '));
+        }
+      } catch (e) {
+        const dbg = await saveDebug(page, 'schedule');
+        mark(draftFile, status, 'schedule', false, `${e.message}${dbg ? ` (debug: ${dbg}.png/.html)` : ''}`);
+        console.error(`\n⚠ 예약 단계 실패 (임시저장은 유효): ${e.message}`);
+        if (dbg) console.error(`  화면·HTML 저장: ${dbg}.png / .html`);
+        console.error('  임시저장함에서 직접 예약하세요. 이 글을 다시 저장하지 마세요.');
+      }
     }
 
     const checklist = path.join(path.dirname(draftFile), 'publish_checklist.txt');

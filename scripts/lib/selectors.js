@@ -76,4 +76,22 @@ module.exports = {
   // 임시저장 버튼 — "발행" 버튼과 혼동하지 않도록 safeClick()이 한 번 더 검사한다.
   saveButton: ['button[class*="save_btn"]', 'button:has-text("저장")'],
   saveToast: ['text=저장되었습니다', 'text=임시저장'],
+
+  // 발행 설정 창(예약 발행) — ⚠️ 실측 전 초기값이다. 첫 실행은 반드시 probe → dry-run으로 하고,
+  // debug/*-publish-panel.html·png를 보고 이 항목만 고친다 (schedule_publish.js는 글자 기반 탐색을 함께 쓴다).
+  publish: {
+    // 에디터 상단의 발행 버튼 (창을 여는 용도 — 가드의 'open' 통로로만 누른다)
+    openButton: ['button[data-testid="seOnePublishBtn"]', 'button[class*="publish_btn"]'],
+    // 발행 설정 창 컨테이너 (못 찾으면 에디터 전체에서 글자로 찾는다)
+    panel: ['[class*="layer_publish"]', '[class*="publish_layer"]', 'div[role="dialog"]'],
+    // 창 안에서 글자로 찾는 라벨
+    categoryLabel: '카테고리',
+    topicLabel: '주제',
+    scheduledLabel: '예약',
+    nowLabel: '현재',
+    tagPlaceholder: '태그',
+    // 최종 확정 버튼 (창 안에서 마지막으로 보이는 "발행"/"예약발행" 글자 버튼)
+    confirmText: /^(예약\s*)?발행$/,
+    closeText: ['닫기', '취소'],
+  },
 };
