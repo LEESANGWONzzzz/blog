@@ -77,21 +77,62 @@ module.exports = {
   saveButton: ['button[class*="save_btn"]', 'button:has-text("저장")'],
   saveToast: ['text=저장되었습니다', 'text=임시저장'],
 
-  // 발행 설정 창(예약 발행) — ⚠️ 실측 전 초기값이다. 첫 실행은 반드시 probe → dry-run으로 하고,
-  // debug/*-publish-panel.html·png를 보고 이 항목만 고친다 (schedule_publish.js는 글자 기반 탐색을 함께 쓴다).
+  // 발행 설정 창(예약 발행) — 2026-12-14 실측 (debug/2026-12-14T10-30-50-473Z-publish-panel.html, "현재" 모드 상태).
+  // 날짜·시·분은 probe의 publish-panel-scheduled 덤프로 실측했다. 달력도 …-publish-panel-datepicker 덤프로 실측했다.
+  // 클래스 뒤의 해시(__Jv1Pu 등)는 빌드마다 바뀔 수 있어 [class*="앞부분__"]으로 찾는다.
   publish: {
-    // 에디터 상단의 발행 버튼 (창을 여는 용도 — 가드의 'open' 통로로만 누른다)
+    // 에디터 상단의 발행 버튼 (창을 여는 용도 — 가드의 'open' 통로로만 누른다).
+    // ⚠️ 창 안의 확정 버튼도 같은 data-testid(seOnePublishBtn)라서, 창이 열린 뒤에는 이 셀렉터를 쓰지 않는다.
     openButton: ['button[data-testid="seOnePublishBtn"]', 'button[class*="publish_btn"]'],
-    // 발행 설정 창 컨테이너 (못 찾으면 에디터 전체에서 글자로 찾는다)
-    panel: ['[class*="layer_publish"]', '[class*="publish_layer"]', 'div[role="dialog"]'],
-    // 창 안에서 글자로 찾는 라벨
-    categoryLabel: '카테고리',
-    topicLabel: '주제',
-    scheduledLabel: '예약',
-    nowLabel: '현재',
-    tagPlaceholder: '태그',
-    // 최종 확정 버튼 (창 안에서 마지막으로 보이는 "발행"/"예약발행" 글자 버튼)
+    // 발행 설정 창 컨테이너
+    panel: ['[class*="layer_publish__"]', 'div[role="dialog"]'],
+    // 카테고리: 선택 상자 버튼(현재 값은 안쪽 span.text) → 열리는 목록에서 글자로 고른다
+    category: {
+      trigger: 'button[aria-label="카테고리 목록 버튼"]',
+      current: 'button[aria-label="카테고리 목록 버튼"] [class*="text__"]',
+    },
+    // 주제: <button>이 아니라 <a> 링크다 (현재 값 "주제 선택 안 함"은 안쪽 span)
+    topic: {
+      trigger: 'a[aria-label="주제 목록 버튼"]',
+      current: 'a[aria-label="주제 목록 버튼"] span',
+      none: '주제 선택 안 함',
+      // 팝업 "주제 설정"의 확인 버튼 (항목을 고른 뒤 눌러야 반영)
+      ok: 'button[data-click-area="tpb*i.subjectok"]',
+    },
+    // 태그: 본문 해시태그가 이미 칩으로 들어와 있다 → 칩의 aria-label을 읽어 없는 것만 추가한다
+    tagInput: 'input#tag-input',
+    tagChip: '[class*="tag_textarea__"] span[class*="tag__"][aria-label]',
+    // 발행 시간 라디오 (value: now | pre). 글자 라벨은 현재/예약.
+    now: { input: 'input[data-testid="nowTimeRadioBtn"]', label: 'label[for="radio_time1"]' },
+    scheduled: { input: 'input[data-testid="preTimeRadioBtn"]', label: 'label[for="radio_time2"]' },
+    timeGroup: '[class*="option_time__"]',
+    // 예약 선택 뒤 나타나는 날짜·시·분 (2026-12-14 실측: debug/…-publish-panel-scheduled.html)
+    //  날짜: readonly 입력칸, 값 "2026. 12. 14" — 직접 입력 불가, 눌러서 달력으로 고른다 (아래 datepicker)
+    //  시: select 00~23 / 분: select 00·10·20·30·40·50 (10분 단위) — option value와 글자가 같다
+    schedule: {
+      dateInput: 'input[class*="input_date__"]',
+      hourSelect: 'select[class*="hour_option__"]',
+      minuteSelect: 'select[class*="minute_option__"]',
+    },
+    // 날짜 입력칸을 누르면 열리는 달력 (jQuery UI datepicker, 창 안에 렌더링 — 2026-12-14 실측: …-publish-panel-datepicker.html)
+    //  지난 날짜는 td.ui-state-disabled + pointer-events:none, 빈 칸(다른 달)은 버튼이 없는 td, 선택된 날짜는 button.ui-state-active
+    datepicker: {
+      root: '.ui-datepicker',
+      prev: 'button.ui-datepicker-prev',
+      next: 'button.ui-datepicker-next',
+      year: '.ui-datepicker-year',
+      month: '.ui-datepicker-month',
+      day: 'td:not(.ui-state-disabled) > button.ui-state-default',
+      selected: 'button.ui-state-active',
+    },
+    // 최종 확정 버튼: 창 아래쪽 .layer_btn_area 안, 글자는 "발행" (예약 모드에서 바뀔 수 있어 클래스·testid로 찾는다).
+    // 상단 열기 버튼과 testid가 같으므로 반드시 창(panel) 범위 안에서만 찾는다.
+    confirmButton: ['[class*="layer_btn_area__"] button[class*="confirm_btn__"]', '[class*="layer_btn_area__"] button[data-testid="seOnePublishBtn"]'],
+    // 위 셀렉터가 모두 실패했을 때만 쓰는 글자 기반 대체 (창을 찾은 경우에 한함)
     confirmText: /^(예약\s*)?발행$/,
     closeText: ['닫기', '취소'],
+    // 하위 호환용 글자 라벨
+    scheduledLabel: '예약',
+    nowLabel: '현재',
   },
 };
