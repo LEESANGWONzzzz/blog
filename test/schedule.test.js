@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { localDate, nextDate, rssTitles, publishedByRss, countSavesOn, saveLimitFor, buildSlots, assignSlots, freeSlots } = require('../scripts/lib/schedule');
+const { localDate, nextDate, rssTitles, publishedByRss, countSavesOn, countScheduledOn, saveLimitFor, buildSlots, assignSlots, freeSlots } = require('../scripts/lib/schedule');
 
 const entry = (title, at, extra = {}) => ({
   d: { title, tags: ['a'], ...(extra.d || {}) },
@@ -18,6 +18,18 @@ test('그날 저장 횟수: 테스트 초안·실패 저장 제외', () => {
     entry('d', new Date(2026, 9, 7, 10, 0).toISOString()),
   ];
   assert.strictEqual(countSavesOn(day, entries), 1);
+});
+
+test('오늘 자동 예약 확정 수: scheduled.at 기준, 테스트 초안·미확정 제외', () => {
+  const day = localDate(new Date(2026, 11, 14, 10, 0));
+  const at = new Date(2026, 11, 14, 10, 0).toISOString();
+  const entries = [
+    entry('a', at, { s: { scheduled: { at } } }),
+    entry('b', at, { s: { scheduled: { at } }, d: { test: true } }),
+    entry('c', at),
+    entry('d', at, { s: { scheduled: { at: new Date(2026, 11, 13, 10, 0).toISOString() } } }),
+  ];
+  assert.strictEqual(countScheduledOn(day, entries), 1);
 });
 
 test('시각 만들기: 2시간 간격, 지난 시각 제외', () => {

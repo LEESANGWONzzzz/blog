@@ -24,3 +24,9 @@ test('끄기·테스트 초안이면 붙이지 않는다', () => {
   assert.strictEqual(editorBlocks(draft, { tagsInBody: false }).length, 2);
   assert.strictEqual(editorBlocks({ ...draft, test: true }).length, 2);
 });
+
+test('설정: autoScheduleDailyCap은 0 이상의 숫자(0=상한 없음)', () => {
+  const { loadConfig } = require('../scripts/lib/config');
+  const cap = loadConfig().autoScheduleDailyCap;
+  assert.ok(Number.isInteger(cap) && cap >= 0);
+});

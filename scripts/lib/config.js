@@ -45,6 +45,8 @@ function loadConfig() {
     // 'dry-run'(창을 모두 채우되 확정은 누르지 않음) | 'live'(예약 시각이 맞는지 확인한 뒤 '예약 발행'까지).
     // 첫 실행은 probe → dry-run → live 순서로 올린다 (docs/auto-schedule.md).
     autoSchedule: ['off', 'probe', 'dry-run', 'live'].includes(fileConfig.autoSchedule) ? fileConfig.autoSchedule : 'off',
+    // 하루 자동 예약 확정 상한 (autoSchedule live). 0 = 상한 없음. 넘으면 임시저장만 남기고 운영자가 직접 예약한다.
+    autoScheduleDailyCap: Math.max(0, Number(fileConfig.autoScheduleDailyCap ?? 0) || 0),
     // 본문 맨 끝에 "#태그" 문단을 자동으로 붙인다 (false로 끄기)
     tagsInBody: fileConfig.tagsInBody !== false,
     // 예약 발행 계획 기본값 (plan_schedule.js)

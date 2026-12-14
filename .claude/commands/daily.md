@@ -86,7 +86,7 @@ argument-hint: [선택: 꼭 넣을 주제나 GPT 작업 F 결과]
 - 편마다 draft.json에 `owner_note_prompt`(운영자가 직접 넣을 경험·생각 한 줄의 질문과 위치)를 적는다 (writing-rules 5-12 "운영자 한 줄").
 
 ## 3. 마무리
-- **예약 발행 단계 (2026-12-14, `data/config.json`의 `autoSchedule`, 설명은 `docs/auto-schedule.md`)**: `off`/`probe`/`dry-run`이면 예약은 아직 운영자가 직접 한다 (probe·dry-run 결과는 보고에 적고, 새로 생긴 `debug/*-publish-panel*` 파일 이름을 알린다). `live`이면 post-writer 보고의 `예약: 확정`을 근거로 `docs/experiment-2026-10.md`에 행을 추가한다 (예약 확정된 글만; '예약 끝났어'를 기다리지 않음). 예약 실패·미확정인 편은 "직접 예약 필요" 목록으로 보여 준다.
+- **예약 발행 단계 (2026-12-14, `data/config.json`의 `autoSchedule`, 설명은 `docs/auto-schedule.md`)**: `off`/`probe`/`dry-run`이면 예약은 아직 운영자가 직접 한다 (probe·dry-run 결과는 보고에 적고, 새로 생긴 `debug/*-publish-panel*` 파일 이름을 알린다). `live`이면 post-writer 보고의 `예약: 확정`을 근거로 `docs/experiment-2026-10.md`에 행을 추가한다 (예약 확정된 글만; '예약 끝났어'를 기다리지 않음). 하루 자동 예약 상한(`autoScheduleDailyCap`, 0=없음)에 닿으면 이후 편은 `예약: 상한으로 건너뜀`(임시저장 유효)으로 보고되고, live 확정 전 카테고리·주제·태그를 창에서 다시 읽어 초안과 하나라도 다르면 확정하지 않는다(실패로 보고). 예약 실패·상한 건너뜀·미확정인 편은 "직접 예약 필요" 목록으로 보여 준다.
 - `node scripts/plan_schedule.js`로 계획표(`drafts/publish_plan.md`, 날짜별)를 만든다.
 - 보고 (짧게, 표 하나 + 줄 몇 개):
   - 날짜·시각 · 제목 · 분야 · 카테고리 · 태그 · 제작 시간(분)

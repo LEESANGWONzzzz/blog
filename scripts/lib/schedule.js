@@ -51,6 +51,12 @@ function countSavesOn(date, entries) {
     && localDate(e.s.steps.save.at) === date).length;
 }
 
+// 그날(로컬 날짜) 자동 예약을 확정한 글 수 — status.json의 scheduled.at 기준 (테스트 초안 제외)
+function countScheduledOn(date, entries) {
+  return entries.filter((e) => !e.d.test && e.s.scheduled && e.s.scheduled.at
+    && localDate(e.s.scheduled.at) === date).length;
+}
+
 // date(YYYY-MM-DD)의 저장 상한: 그날짜 예외값이 있으면 그것, 없으면 기본 상한
 function saveLimitFor(date, { dailySaveLimit, dailySaveLimitOverrides = {} }) {
   const v = Number(dailySaveLimitOverrides[date]);
@@ -148,4 +154,4 @@ function freeSlots(entries, slotTimes, count, { now = new Date(), defaultDate = 
   return out;
 }
 
-module.exports = { experimentTaken, readExperimentTaken, pendingKey, freeSlots, isPending, localDate, nextDate, rssTitles, publishedByRss, readAllStatus, countSavesOn, saveLimitFor, buildSlots, assignSlots, toMinutes };
+module.exports = { experimentTaken, readExperimentTaken, pendingKey, freeSlots, isPending, localDate, nextDate, rssTitles, publishedByRss, readAllStatus, countSavesOn, countScheduledOn, saveLimitFor, buildSlots, assignSlots, toMinutes };

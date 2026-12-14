@@ -52,5 +52,6 @@
     "19:00",
     "21:00"
   ],
-  "autoSchedule": "probe"
+  "autoSchedule": "live",
+  "autoScheduleDailyCap": 1
 }

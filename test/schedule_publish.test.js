@@ -40,7 +40,7 @@ const HTML = `
     <button type="button" class="ok_btn__c1HyQ" data-click-area="tpb*i.subjectok" onclick="var v=document.querySelector('input[name=publishPublic]:checked');window.topic=v.id.replace(/_\\d+$/,'');document.getElementById('topText').textContent=window.topic;document.getElementById('tops').hidden=true"><span class="text__xq3ge">확인</span></button></div></div>
   <div class="option_tag__C2RvZ"><div class="tag_textarea__XtIK2" id="chips">
     <span class="tag__ME42L" aria-label="연말정산"><span class="text__xq3ge">#연말정산</span></span>
-    <input id="tag-input" placeholder="태그 입력 (최대 30개)" onkeydown="if(event.key==='Enter'){(window.tags=window.tags||[]).push(this.value);this.value=''}">
+    <input id="tag-input" placeholder="태그 입력 (최대 30개)" onkeydown="if(event.key==='Enter'){(window.tags=window.tags||[]).push(this.value);var c=document.createElement('span');c.className='tag__ME42L';c.setAttribute('aria-label',this.value);c.innerHTML='<span class=&quot;text__xq3ge&quot;>#'+this.value+'</span>';this.parentNode.insertBefore(c,this);this.value=''}">
   </div></div>
   <div class="option_time__E2Z5Z"><strong>발행 시간</strong>
     <span><input type="radio" id="radio_time1" name="radio_time" value="now" data-testid="nowTimeRadioBtn" checked><label for="radio_time1">현재</label></span>
@@ -100,6 +100,28 @@ test('live: 읽은 예약 시각이 기대와 같을 때만 확정을 한 번 �
   assert.strictEqual(await page.evaluate(() => window.confirmed), 1);
   assert.strictEqual(await page.evaluate(() => window.topClicks), 1, '상단 버튼은 창을 여는 한 번만, 확정은 창 안 버튼으로');
   assert.strictEqual(process.env.NAVER_SCHEDULE_ALLOWED, undefined);
+});
+
+test('live: 창의 카테고리가 초안과 다르면 확정하지 않는다', async () => {
+  await reload();
+  const bad = { ...draft, category: '없는 카테고리' };
+  await assert.rejects(schedulePublish({ context, page, frame: page, draft: bad, mode: 'live', log: () => {} }), /예약 확정 안 함.*카테고리/);
+  assert.strictEqual(await page.evaluate(() => window.confirmed), undefined);
+});
+
+test('live: 창의 주제가 초안과 다르면 확정하지 않는다', async () => {
+  await reload();
+  const bad = { ...draft, naver_topic: '없는 주제' };
+  await assert.rejects(schedulePublish({ context, page, frame: page, draft: bad, mode: 'live', log: () => {} }), /예약 확정 안 함.*주제/);
+  assert.strictEqual(await page.evaluate(() => window.confirmed), undefined);
+});
+
+test('live: 초안 태그가 창에 없으면 확정하지 않는다', async () => {
+  await reload();
+  await page.evaluate(() => { document.getElementById('tag-input').onkeydown = null; document.getElementById('tag-input').removeAttribute('onkeydown'); });
+  const bad = { ...draft, tags: ['연말정산', '월급'] };
+  await assert.rejects(schedulePublish({ context, page, frame: page, draft: bad, mode: 'live', log: () => {} }), /예약 확정 안 함.*태그/);
+  assert.strictEqual(await page.evaluate(() => window.confirmed), undefined);
 });
 
 test('live: 시각이 맞지 않으면 확정하지 않고 예외', async () => {

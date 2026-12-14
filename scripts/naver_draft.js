@@ -20,7 +20,7 @@ const { schedulePublish } = require('./lib/schedule_publish');
 const { lintDraft, printReport } = require('./lint_draft');
 const SEL = require('./lib/selectors');
 const { sessionStatus } = require('./lib/session');
-const { localDate, countSavesOn, readAllStatus, saveLimitFor } = require('./lib/schedule');
+const { localDate, countSavesOn, countScheduledOn, readAllStatus, saveLimitFor } = require('./lib/schedule');
 
 const STEPS = ['lint', 'open_editor', 'title', 'body', 'save', 'verify'];
 
@@ -512,8 +512,13 @@ async function main() {
     const scheduleMode = scheduleArg ? scheduleArg.split('=')[1] : (config.autoSchedule || 'off');
     if (!missing.length && ['probe', 'dry-run', 'live'].includes(scheduleMode)) {
       try {
+        const cap = Number(config.autoScheduleDailyCap) || 0;
+        const scheduledToday = scheduleMode === 'live' && cap > 0 ? countScheduledOn(localDate(new Date()), readAllStatus()) : 0;
         if (status.scheduled && scheduleMode === 'live') {
           console.log('  · 이미 예약된 글입니다 — 예약 단계를 건너뜁니다.');
+        } else if (scheduleMode === 'live' && cap > 0 && scheduledToday >= cap) {
+          console.log(`  · 오늘 자동 예약 상한 도달(${scheduledToday}/${cap}) — 이 글은 임시저장 상태이니 직접 예약`);
+          mark(draftFile, status, 'schedule', false, `예약: 상한으로 건너뜀 (오늘 ${scheduledToday}/${cap})`);
         } else if (scheduleMode !== 'probe' && !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(draft.publish_at || ''))) {
           throw new Error('draft.json에 publish_at("YYYY-MM-DD HH:MM")이 없어 예약하지 않았습니다.');
         } else if (scheduleMode === 'probe' && !scheduleArg && fs.existsSync(path.join(DEBUG_DIR, `publish-probe-${localDate(new Date())}.done`))) {

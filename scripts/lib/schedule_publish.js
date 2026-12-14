@@ -210,6 +210,25 @@ async function setSchedule(panel, publishAt) {
   return { ok: true };
 }
 
+// live 확정 전 엄격 확인: 창에서 다시 읽은 카테고리·주제·태그가 초안과 하나라도 다르면 불일치 목록을 돌려준다.
+const normText = (t) => String(t || '').replace(/\u00a0/g, ' ').replace(/하위 카테고리/g, '').replace(/\s+/g, ' ').trim();
+async function verifyPanelMeta(panel, { category, topic, tags }) {
+  const read = async (sel) => normText(await panel.locator(sel).first().innerText().catch(() => ''));
+  const actual = {
+    category: await read(SEL.publish.category.current),
+    topic: await read(SEL.publish.topic.current),
+    tags: (await panel.locator(SEL.publish.tagChip).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') || '').replace(/^#/, '').trim()))),
+  };
+  const bad = [];
+  if (!category || actual.category !== normText(category)) bad.push(`카테고리: 기대 "${category || '(없음)'}" · 창 "${actual.category || '읽지 못함'}"`);
+  if (!topic || actual.topic !== normText(topic)) bad.push(`주제: 기대 "${topic || '(없음)'}" · 창 "${actual.topic || '읽지 못함'}"`);
+  const want = (tags || []).slice(0, 10).map((t) => String(t).replace(/^#/, '').trim()).filter(Boolean);
+  const missing = want.filter((t) => !actual.tags.includes(t));
+  if (!want.length) bad.push('태그: 초안에 태그 없음');
+  else if (missing.length) bad.push(`태그: 창에 없는 태그 ${missing.join(', ')}`);
+  return bad;
+}
+
 // mode: 'probe' | 'dry-run' | 'live'
 async function schedulePublish({ context, page, frame, draft, mode, log = console.log }) {
   const report = { mode, warnings: [], proof: null, confirmed: false };
@@ -289,6 +308,14 @@ async function schedulePublish({ context, page, frame, draft, mode, log = consol
       await page.keyboard.press('Escape');
       return report;
     }
+
+    // live: 카테고리·주제·태그를 창에서 다시 읽어 초안과 하나라도 다르면 확정하지 않는다 (시각은 가드가 따로 검사).
+    const metaBad = await verifyPanelMeta(panel, { category, topic, tags: draft.tags });
+    if (metaBad.length) {
+      await page.keyboard.press('Escape');
+      throw new Error(`예약 확정 안 함 — 창 값이 초안과 다름: ${metaBad.join(' / ')}`);
+    }
+    log('  · 카테고리·주제·태그 엄격 확인 통과');
 
     // live: 확정 버튼은 창 아래쪽 .layer_btn_area 안의 버튼이다. 상단 열기 버튼과 testid가 같아서 반드시 창 범위 안에서만 찾는다.
     let confirm = found ? await firstVisible(panel, SEL.publish.confirmButton, 1500) : null;
